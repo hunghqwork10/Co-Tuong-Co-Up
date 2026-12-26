@@ -36,21 +36,13 @@
     font-weight: bold;
 }
 
-.board-svg {
+.board-canvas {
     display: block;
     margin: 0 auto;
     background: #faf8e9;
     border: 1px solid #ccc;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    overflow: visible;
-}
-
-.piece-group {
-    transition: transform 0.1s ease;
-}
-
-.piece-group:hover {
-    transform: scale(1.05);
+    cursor: pointer;
 }
 
 .board-info {

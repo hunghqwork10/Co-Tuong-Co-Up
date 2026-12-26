@@ -1,6 +1,8 @@
 @page "/"
 @using Co_Tuong_Co_Up.Models
 @using System.Linq
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>Bàn Cờ Tướng</PageTitle>
 
@@ -13,89 +15,10 @@
         </div>
     </div>
 
-    <svg @ref="boardSvg"
-         class="board-svg"
-         viewBox="0 0 @BoardWidth @BoardHeight"
-         preserveAspectRatio="xMidYMid meet"
-         @onclick="OnBoardClick">
-        <defs>
-            <style>
-                @{
-                    <text>@("")</text>
-                }
-            </style>
-        </defs>
-
-        <!-- Cạnh bàn cờ -->
-        <rect x="@Margin" y="@Margin" width="@CellSize * 8" height="@CellSize * 9"
-              fill="none" stroke="#333" stroke-width="2" />
-
-        <!-- Đường ngang (10 đường) -->
-        @for (int r = 0; r < 10; r++)
-        {
-            var y = Margin + r * CellSize;
-            <line x1="@Margin" y1="@y" x2="@(Margin + CellSize * 8)" y2="@y"
-                  stroke="#333" stroke-width="@(r == 4 || r == 5 ? 1 : 1.5)" />
-        }
-
-        <!-- Đường dọc (9 đường) -->
-        @for (int f = 0; f < 9; f++)
-        {
-            var x = Margin + f * CellSize;
-            <line x1="@x" y1="@Margin" x2="@x" y2="@(Margin + CellSize * 9)"
-                  stroke="#333" stroke-width="1.5" />
-        }
-
-        <!-- Cung Đen (trên): ranks 0-2, files 3-5 -->
-        <g stroke="#333" stroke-width="1.5" fill="none">
-            <line x1="@(Margin + 3 * CellSize)" y1="@Margin"
-                  x2="@(Margin + 5 * CellSize)" y2="@(Margin + 2 * CellSize)" />
-            <line x1="@(Margin + 5 * CellSize)" y1="@Margin"
-                  x2="@(Margin + 3 * CellSize)" y2="@(Margin + 2 * CellSize)" />
-        </g>
-
-        <!-- Cung Đỏ (dưới): ranks 7-9, files 3-5 -->
-        <g stroke="#333" stroke-width="1.5" fill="none">
-            <line x1="@(Margin + 3 * CellSize)" y1="@(Margin + 7 * CellSize)"
-                  x2="@(Margin + 5 * CellSize)" y2="@(Margin + 9 * CellSize)" />
-            <line x1="@(Margin + 5 * CellSize)" y1="@(Margin + 7 * CellSize)"
-                  x2="@(Margin + 3 * CellSize)" y2="@(Margin + 9 * CellSize)" />
-        </g>
-
-        <!-- Sông giữa (giữa rank 4 và 5) -->
-        <text x="@(BoardWidth / 2)" y="@(Margin + 4 * CellSize + CellSize / 2 - 4)"
-              text-anchor="middle" font-size="16" font-weight="bold" fill="#555">Chu River</text>
-        <text x="@(BoardWidth / 2)" y="@(Margin + 5 * CellSize + CellSize / 2 + 10)"
-              text-anchor="middle" font-size="16" font-weight="bold" fill="#555">Han Border</text>
-
-        <!-- Quân cờ -->
-        @foreach (var piece in Pieces)
-        {
-            var (x, y) = BoardToSvg(piece.File, piece.Rank);
-            var isSelected = SelectedPieceId == piece.Id;
-
-            <g class="piece-group"
-               transform=$"translate({x}, {y})"
-               @onclick="() => SelectPiece(piece)"
-               style="cursor: pointer;">
-                <circle r="@PieceRadius"
-                        fill="@(isSelected ? "#ffe066" : "#fff")"
-                        stroke="#333" stroke-width="1.5"
-                        stroke-linejoin="round" />
-                <text x="0" y="4"
-                      text-anchor="middle"
-                      font-size="@PieceFontSize"
-                      font-weight="bold"
-                      fill="@(piece.Side == PieceSide.Red ? "#c00" : "#000")">
-                    @piece.Name
-                </text>
-                @if (isSelected)
-                {
-                    <circle r="14" fill="none" stroke="#ff9800" stroke-width="2" stroke-dasharray="6 4" />
-                }
-            </g>
-        }
-    </svg>
+    <canvas @ref="boardCanvas"
+            class="board-canvas"
+            width="@BoardWidth" height="@BoardHeight">
+    </canvas>
 
     <div class="board-info">
         <p>Quân được chọn: @(SelectedPiece is null ? "Không" : $"{SelectedPiece.Name} ({SelectedPiece.Side})")</p>
@@ -117,11 +40,52 @@
     private Piece? SelectedPiece => Pieces.FirstOrDefault(p => p.Id == SelectedPieceId);
     private PieceSide CurrentSide = PieceSide.Red;
 
-    private ElementReference boardSvg;
+    private ElementReference boardCanvas;
+    private IJSObjectReference? jsModule;
+    private DotNetObjectReference<XiangqiBoard>? dotNetRef;
 
-    protected override void OnInitialized()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        ResetBoard();
+        if (firstRender)
+        {
+            dotNetRef = DotNetObjectReference.Create(this);
+            jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/xiangqi-canvas.js");
+            await jsModule.InvokeVoidAsync("init", boardCanvas, BoardWidth, BoardHeight, dotNetRef);
+            await Draw();
+        }
+    }
+
+    [JSInvokable]
+    public void HandleCanvasClick(double offsetX, double offsetY)
+    {
+        int file = (int)Math.Round((offsetX - Margin) / (double)CellSize);
+        int rank = (int)Math.Round((offsetY - Margin) / (double)CellSize);
+
+        if (file < 0 || file > 8 || rank < 0 || rank > 9)
+        {
+            SelectedPieceId = null;
+            _ = Draw();
+            return;
+        }
+
+        var piece = Pieces.FirstOrDefault(p => p.File == file && p.Rank == rank);
+        if (piece is not null)
+        {
+            SelectPiece(piece);
+        }
+        else
+        {
+            SelectedPieceId = null;
+        }
+
+        _ = Draw();
+    }
+
+    private async Task Draw()
+    {
+        if (jsModule is null) return;
+        await jsModule.InvokeVoidAsync("draw", boardCanvas, Pieces, SelectedPieceId,
+            CellSize, Margin, PieceRadius, PieceFontSize, BoardWidth, BoardHeight);
     }
 
     private void ResetBoard()
@@ -129,6 +93,7 @@
         Pieces = InitialPieces().ToList();
         SelectedPieceId = null;
         CurrentSide = PieceSide.Red;
+        _ = Draw();
     }
 
     private IEnumerable<Piece> InitialPieces()
@@ -136,28 +101,22 @@
         var id = 0;
         string NextId() => $"p{id++}";
 
-        // Màu đen (trên): ranks 0-2
         var blackBack = new[] { "車", "馬", "象", "仕", "將", "仕", "象", "馬", "車" };
         for (int f = 0; f < 9; f++)
         {
             yield return new Piece { Id = NextId(), Name = blackBack[f], Side = PieceSide.Black, File = f, Rank = 0 };
         }
-        // Đá đen: rank 2, files 1 và 7
         yield return new Piece { Id = NextId(), Name = "砲", Side = PieceSide.Black, File = 1, Rank = 2 };
         yield return new Piece { Id = NextId(), Name = "砲", Side = PieceSide.Black, File = 7, Rank = 2 };
-        // Tốt đen: rank 3, files 0,2,4,6,8
         foreach (var f in new[] { 0, 2, 4, 6, 8 })
         {
             yield return new Piece { Id = NextId(), Name = "卒", Side = PieceSide.Black, File = f, Rank = 3 };
         }
 
-        // Màu đỏ (dưới): ranks 7-9
-        // Tốt đỏ: rank 6, files 0,2,4,6,8
         foreach (var f in new[] { 0, 2, 4, 6, 8 })
         {
             yield return new Piece { Id = NextId(), Name = "兵", Side = PieceSide.Red, File = f, Rank = 6 };
         }
-        // Đá đỏ: rank 7, files 1 và 7
         yield return new Piece { Id = NextId(), Name = "砲", Side = PieceSide.Red, File = 1, Rank = 7 };
         yield return new Piece { Id = NextId(), Name = "砲", Side = PieceSide.Red, File = 7, Rank = 7 };
         var redBack = new[] { "車", "馬", "象", "仕", "帥", "仕", "象", "馬", "車" };
@@ -167,14 +126,8 @@
         }
     }
 
-    private (int x, int y) BoardToSvg(int file, int rank)
-    {
-        return (Margin + file * CellSize, Margin + rank * CellSize);
-    }
-
     private void SelectPiece(Piece piece)
     {
-        // Chỉ cho chọn quân của bên đang đi
         if (piece.Side != CurrentSide)
         {
             return;
@@ -182,9 +135,15 @@
         SelectedPieceId = piece.Id;
     }
 
-    private void OnBoardClick(MouseEventArgs e)
+    public async ValueTask DisposeAsync()
     {
-        // Click trên nền (không phải trên quân) sẽ hủy chọn
-        SelectedPieceId = null;
+        if (jsModule is not null)
+        {
+            await jsModule.DisposeAsync();
+        }
+        if (dotNetRef is not null)
+        {
+            dotNetRef.Dispose();
+        }
     }
 }
