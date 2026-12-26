@@ -1,21 +1,46 @@
-const xiangqiCanvas = {
-    init(canvas, width, height, dotNetHelper) {
+let canvas = null;
+let dotNetHelper = null;
+
+export function init(width, height, helper) {
+    try {
+        console.log('[xiangqi-canvas] init called', { width, height, hasDotNet: !!helper });
+        canvas = document.getElementById('xiangqi-canvas');
+        if (!canvas) {
+            console.error('[xiangqi-canvas] canvas element #xiangqi-canvas not found');
+            return;
+        }
         canvas.width = width;
         canvas.height = height;
-        canvas.dotNetHelper = dotNetHelper;
+        dotNetHelper = helper;
 
         canvas.addEventListener('click', (e) => {
             const rect = canvas.getBoundingClientRect();
             const offsetX = e.clientX - rect.left;
             const offsetY = e.clientY - rect.top;
-            if (canvas.dotNetHelper) {
-                canvas.dotNetHelper.invokeMethodAsync('HandleCanvasClick', offsetX, offsetY);
+            console.log('[xiangqi-canvas] click', offsetX, offsetY);
+            if (dotNetHelper) {
+                dotNetHelper.invokeMethodAsync('HandleCanvasClick', offsetX, offsetY);
             }
         });
-    },
+        console.log('[xiangqi-canvas] init done');
+    } catch (err) {
+        console.error('[xiangqi-canvas] init error:', err);
+    }
+}
 
-    draw(canvas, pieces, selectedPieceId, cellSize, margin, pieceRadius, pieceFontSize, boardWidth, boardHeight) {
-        const ctx = canvas.getContext('2d');
+export function draw(pieces, selectedPieceId, cellSize, margin, pieceRadius, pieceFontSize, boardWidth, boardHeight) {
+    try {
+        console.log('[xiangqi-canvas] draw called', { pieceCount: pieces?.length, boardWidth, boardHeight });
+        const c = canvas || document.getElementById('xiangqi-canvas');
+        if (!c) {
+            console.error('[xiangqi-canvas] canvas element not found');
+            return;
+        }
+        const ctx = c.getContext('2d');
+        if (!ctx) {
+            console.error('[xiangqi-canvas] no 2d context');
+            return;
+        }
         ctx.clearRect(0, 0, boardWidth, boardHeight);
 
         ctx.strokeStyle = '#333';
@@ -46,7 +71,6 @@ const xiangqiCanvas = {
 
         // Palaces
         ctx.lineWidth = 1.5;
-        // Black palace (top)
         ctx.beginPath();
         ctx.moveTo(margin + 3 * cellSize, margin);
         ctx.lineTo(margin + 5 * cellSize, margin + 2 * cellSize);
@@ -56,7 +80,6 @@ const xiangqiCanvas = {
         ctx.lineTo(margin + 3 * cellSize, margin + 2 * cellSize);
         ctx.stroke();
 
-        // Red palace (bottom)
         ctx.beginPath();
         ctx.moveTo(margin + 3 * cellSize, margin + 7 * cellSize);
         ctx.lineTo(margin + 5 * cellSize, margin + 9 * cellSize);
@@ -103,7 +126,8 @@ const xiangqiCanvas = {
                 ctx.setLineDash([]);
             }
         }
+        console.log('[xiangqi-canvas] draw done');
+    } catch (err) {
+        console.error('[xiangqi-canvas] draw error:', err);
     }
-};
-
-export default xiangqiCanvas;
+}

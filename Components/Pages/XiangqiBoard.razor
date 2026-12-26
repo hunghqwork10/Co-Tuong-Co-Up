@@ -15,14 +15,13 @@
         </div>
     </div>
 
-    <canvas @ref="boardCanvas"
-            class="board-canvas"
-            width="@BoardWidth" height="@BoardHeight">
-    </canvas>
+    <canvas id="xiangqi-canvas" class="board-canvas" width="@BoardWidth" height="@BoardHeight"
+            @onclick="OnCanvasClick"></canvas>
 
     <div class="board-info">
         <p>Quân được chọn: @(SelectedPiece is null ? "Không" : $"{SelectedPiece.Name} ({SelectedPiece.Side})")</p>
         <button @onclick="ResetBoard" class="btn btn-outline-secondary">Đặt lại bàn cờ</button>
+        <button @onclick="ForceRedraw" class="btn btn-outline-primary ms-2">Vẽ lại</button>
     </div>
 </div>
 
@@ -40,31 +39,42 @@
     private Piece? SelectedPiece => Pieces.FirstOrDefault(p => p.Id == SelectedPieceId);
     private PieceSide CurrentSide = PieceSide.Red;
 
-    private ElementReference boardCanvas;
     private IJSObjectReference? jsModule;
-    private DotNetObjectReference<XiangqiBoard>? dotNetRef;
+
+    protected override void OnInitialized()
+    {
+        ResetBoard();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            dotNetRef = DotNetObjectReference.Create(this);
-            jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/xiangqi-canvas.js");
-            await jsModule.InvokeVoidAsync("init", boardCanvas, BoardWidth, BoardHeight, dotNetRef);
-            await Draw();
+            try
+            {
+                jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/xiangqi-canvas.js");
+                await jsModule.InvokeVoidAsync("init", BoardWidth, BoardHeight);
+                await Draw();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Canvas init error: {ex.Message}");
+            }
         }
     }
 
-    [JSInvokable]
-    public void HandleCanvasClick(double offsetX, double offsetY)
+    private async Task OnCanvasClick(MouseEventArgs e)
     {
+        double offsetX = e.OffsetX;
+        double offsetY = e.OffsetY;
+
         int file = (int)Math.Round((offsetX - Margin) / (double)CellSize);
         int rank = (int)Math.Round((offsetY - Margin) / (double)CellSize);
 
         if (file < 0 || file > 8 || rank < 0 || rank > 9)
         {
             SelectedPieceId = null;
-            _ = Draw();
+            await Draw();
             return;
         }
 
@@ -78,14 +88,26 @@
             SelectedPieceId = null;
         }
 
-        _ = Draw();
+        await Draw();
     }
 
     private async Task Draw()
     {
         if (jsModule is null) return;
-        await jsModule.InvokeVoidAsync("draw", boardCanvas, Pieces, SelectedPieceId,
-            CellSize, Margin, PieceRadius, PieceFontSize, BoardWidth, BoardHeight);
+        try
+        {
+            await jsModule.InvokeVoidAsync("draw", Pieces, SelectedPieceId,
+                CellSize, Margin, PieceRadius, PieceFontSize, BoardWidth, BoardHeight);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Canvas draw error: {ex.Message}");
+        }
+    }
+
+    private async Task ForceRedraw()
+    {
+        await Draw();
     }
 
     private void ResetBoard()
@@ -140,10 +162,6 @@
         if (jsModule is not null)
         {
             await jsModule.DisposeAsync();
-        }
-        if (dotNetRef is not null)
-        {
-            dotNetRef.Dispose();
         }
     }
 }
