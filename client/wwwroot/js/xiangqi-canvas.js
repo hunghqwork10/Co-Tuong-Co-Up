@@ -28,9 +28,9 @@ export function init(width, height, helper) {
     }
 }
 
-export function draw(pieces, selectedPieceId, cellSize, margin, pieceRadius, pieceFontSize, boardWidth, boardHeight) {
+export function draw(pieces, selectedPieceId, validMoves, cellSize, margin, pieceRadius, pieceFontSize, boardWidth, boardHeight) {
     try {
-        console.log('[xiangqi-canvas] draw called', { pieceCount: pieces?.length, boardWidth, boardHeight });
+        console.log('[xiangqi-canvas] draw called', { pieceCount: pieces?.length, validMoveCount: validMoves?.length, boardWidth, boardHeight });
         const c = canvas || document.getElementById('xiangqi-canvas');
         if (!c) {
             console.error('[xiangqi-canvas] canvas element not found');
@@ -71,23 +71,10 @@ export function draw(pieces, selectedPieceId, cellSize, margin, pieceRadius, pie
 
         // Palaces
         ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(margin + 3 * cellSize, margin);
-        ctx.lineTo(margin + 5 * cellSize, margin + 2 * cellSize);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(margin + 5 * cellSize, margin);
-        ctx.lineTo(margin + 3 * cellSize, margin + 2 * cellSize);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(margin + 3 * cellSize, margin + 7 * cellSize);
-        ctx.lineTo(margin + 5 * cellSize, margin + 9 * cellSize);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(margin + 5 * cellSize, margin + 7 * cellSize);
-        ctx.lineTo(margin + 3 * cellSize, margin + 9 * cellSize);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(margin + 3 * cellSize, margin); ctx.lineTo(margin + 5 * cellSize, margin + 2 * cellSize); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(margin + 5 * cellSize, margin); ctx.lineTo(margin + 3 * cellSize, margin + 2 * cellSize); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(margin + 3 * cellSize, margin + 7 * cellSize); ctx.lineTo(margin + 5 * cellSize, margin + 9 * cellSize); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(margin + 5 * cellSize, margin + 7 * cellSize); ctx.lineTo(margin + 3 * cellSize, margin + 9 * cellSize); ctx.stroke();
 
         // River text
         ctx.font = 'bold 16px sans-serif';
@@ -95,6 +82,18 @@ export function draw(pieces, selectedPieceId, cellSize, margin, pieceRadius, pie
         ctx.textAlign = 'center';
         ctx.fillText('Chu River', boardWidth / 2, margin + 4 * cellSize + cellSize / 2 - 4);
         ctx.fillText('Han Border', boardWidth / 2, margin + 5 * cellSize + cellSize / 2 + 10);
+
+        // Valid move indicators
+        if (validMoves) {
+            ctx.fillStyle = '#28a745';
+            for (const mv of validMoves) {
+                const x = margin + mv.file * cellSize;
+                const y = margin + mv.rank * cellSize;
+                ctx.beginPath();
+                ctx.arc(x, y, 7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
 
         // Pieces
         for (const piece of pieces) {
