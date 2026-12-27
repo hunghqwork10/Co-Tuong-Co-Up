@@ -91,36 +91,29 @@
 
         var clickedPiece = Pieces.FirstOrDefault(p => p.File == file && p.Rank == rank);
 
-        if (SelectedPiece is not null)
+        if (clickedPiece is not null && clickedPiece.Side == CurrentSide)
         {
-            if (ValidMoves.Any(m => m.File == file && m.Rank == rank))
-            {
-                await MovePiece(SelectedPiece, file, rank);
-                return;
-            }
+            SelectPiece(clickedPiece);
+            await Draw();
+            return;
+        }
 
-            if (clickedPiece is not null && clickedPiece.Side == CurrentSide)
-            {
-                SelectPiece(clickedPiece);
-                return;
-            }
-
+        if (SelectedPiece is null)
+        {
             SelectedPieceId = null;
             ValidMoves.Clear();
             await Draw();
             return;
         }
 
-        if (clickedPiece is not null && clickedPiece.Side == CurrentSide)
+        if (ValidMoves.Any(m => m.File == file && m.Rank == rank))
         {
-            SelectPiece(clickedPiece);
-        }
-        else
-        {
-            SelectedPieceId = null;
-            ValidMoves.Clear();
+            await MovePiece(SelectedPiece, file, rank);
+            return;
         }
 
+        SelectedPieceId = null;
+        ValidMoves.Clear();
         await Draw();
     }
 
@@ -379,6 +372,7 @@
         _ = Draw();
     }
 
+    // Initializes the pieces in their starting positions for a standard Xiangqi game.
     private IEnumerable<Piece> InitialPieces()
     {
         var id = 0;
