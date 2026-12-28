@@ -272,21 +272,30 @@
         foreach (var dir in dirs)
         {
             int f = piece.File + dir[0], r = piece.Rank + dir[1];
-            Piece? screen = null;
+
             while (IsInBounds(f, r))
             {
                 var p = GetPieceAt(f, r);
-                if (screen == null)
-                {
-                    if (p == null) moves.Add((f, r));
-                    else screen = p;
-                }
-                else
-                {
-                    if (p != null && p.Side != piece.Side) moves.Add((f, r));
-                    break;
-                }
+                if (p != null) break;
+                moves.Add((f, r));
                 f += dir[0]; r += dir[1];
+            }
+
+            f = piece.File + dir[0]; r = piece.Rank + dir[1];
+            bool screenFound = false;
+            while (IsInBounds(f, r))
+            {
+                var p = GetPieceAt(f, r);
+                if (!screenFound)
+                {
+                    if (p == null) { f += dir[0]; r += dir[1]; continue; }
+                    screenFound = true;
+                    f += dir[0]; r += dir[1];
+                    continue;
+                }
+                if (p == null) { f += dir[0]; r += dir[1]; continue; }
+                if (p.Side != piece.Side) moves.Add((f, r));
+                break;
             }
         }
     }
