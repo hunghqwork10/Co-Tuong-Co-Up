@@ -1,0 +1,6 @@
+@Co_Tuong_Co_Up.Server_HostAddress = http://localhost:5002
+
+GET {{Co_Tuong_Co_Up.Server_HostAddress}}/
+Accept: application/json
+
+###

@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/client/">
+    <Project Path="client/Co-Tuong-Co-Up.csproj" />
+  </Folder>
+  <Folder Name="/server/">
+    <Project Path="server/Co-Tuong-Co-Up.Server.csproj" />
+  </Folder>
+</Solution>
