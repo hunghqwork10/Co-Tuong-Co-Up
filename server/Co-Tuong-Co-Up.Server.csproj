@@ -8,4 +8,8 @@
     <RootNamespace>Co_Tuong_Co_Up.Server</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
+  </ItemGroup>
+
 </Project>
