@@ -1,9 +1,7 @@
 let canvas = null;
-let dotNetHelper = null;
 
-export function init(width, height, helper) {
+export function init(width, height) {
     try {
-        console.log('[xiangqi-canvas] init called', { width, height, hasDotNet: !!helper });
         canvas = document.getElementById('xiangqi-canvas');
         if (!canvas) {
             console.error('[xiangqi-canvas] canvas element #xiangqi-canvas not found');
@@ -11,17 +9,6 @@ export function init(width, height, helper) {
         }
         canvas.width = width;
         canvas.height = height;
-        dotNetHelper = helper;
-
-        canvas.addEventListener('click', (e) => {
-            const rect = canvas.getBoundingClientRect();
-            const offsetX = e.clientX - rect.left;
-            const offsetY = e.clientY - rect.top;
-            console.log('[xiangqi-canvas] click', offsetX, offsetY);
-            if (dotNetHelper) {
-                dotNetHelper.invokeMethodAsync('HandleCanvasClick', offsetX, offsetY);
-            }
-        });
         console.log('[xiangqi-canvas] init done');
     } catch (err) {
         console.error('[xiangqi-canvas] init error:', err);

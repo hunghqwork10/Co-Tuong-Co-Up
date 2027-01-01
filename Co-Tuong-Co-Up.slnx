@@ -5,4 +5,7 @@
   <Folder Name="/server/">
     <Project Path="server/Co-Tuong-Co-Up.Server.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Co-Tuong-Co-Up.Game.Tests.csproj" />
+  </Folder>
 </Solution>
