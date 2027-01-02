@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restore
+        run: dotnet restore Co-Tuong-Co-Up.slnx
+
+      - name: Build
+        run: dotnet build Co-Tuong-Co-Up.slnx --no-restore
+
+      - name: Test
+        run: dotnet test tests/Co-Tuong-Co-Up.Game.Tests.csproj --no-build
